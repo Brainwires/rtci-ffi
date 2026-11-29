@@ -163,3 +163,12 @@ The CLI builds the cdylib, reads its `DODO_META_*` export table (it does not
 load the library), copies it to `bindings/rtci_ffi.<target>.<ext>` and writes
 `bindings/rtci_ffi.ts` and `bindings/rust_type.ts`. Its own `deno fmt` step
 fails when `-o` names a subdirectory, hence the second command.
+
+## Releases
+
+A `v<version>` tag builds the library for Linux x64/arm64, macOS arm64/x64 and
+Windows x64 (`.github/workflows/release.yml`) and attaches to the tag's GitHub
+release: `rtci_ffi.<target>.<so|dylib|dll>`, its `.sha256`, `rtci_ffi.ts` and
+`rust_type.ts`, and a combined `SHA256SUMS`. Put the library beside the bindings
+it came with; the shim loads `rtci_ffi.<target>.<ext>` from there and refuses it
+unless its bytes match the checksum and `buildId()` is `rtci-ffi/<version>`.
