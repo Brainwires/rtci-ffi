@@ -1,0 +1,35 @@
+# Tests on every push and pull request: the unit tests (no network) on Linux,
+# macOS and Windows, plus the loopback data channel on Linux.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # runners-first: a public library repo; GitHub's hosted runners are free for it and give clean standard images (user's decision, 2026-11-29)
+        os: [ubuntu-22.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: Loopback data channel (127.0.0.1 UDP)
+        if: runner.os == 'Linux'
+        run: cargo test --locked -- --ignored loopback

@@ -1,0 +1,94 @@
+# On a `v<version>` tag: build the library for every supported target, write a
+# SHA-256 for each, and attach them with the generated TypeScript bindings to
+# the tag's GitHub release. A JavaScript shim loads `rtci_ffi.<target>.<ext>`
+# and refuses it unless its bytes match the `.sha256` (or a digest pinned in
+# code) and its `buildId()` is `rtci-ffi/<version>`.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: An existing tag to (re)build the release assets for
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # runners-first: release builds for a public library repo on GitHub's hosted runners (free for public repos, clean standard images per target; user's decision, 2026-11-29)
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, file: librtci_ffi.so, ext: so }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm, file: librtci_ffi.so, ext: so }
+          - { target: aarch64-apple-darwin, os: macos-15, file: librtci_ffi.dylib, ext: dylib }
+          - { target: x86_64-apple-darwin, os: macos-15-intel, file: librtci_ffi.dylib, ext: dylib }
+          - { target: x86_64-pc-windows-msvc, os: windows-2022, file: rtci_ffi.dll, ext: dll }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - run: rustup toolchain install stable --profile minimal
+      - name: Version matches the tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.tag || github.ref_name }}"
+          crate=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys;print(json.load(sys.stdin)["packages"][0]["version"])')
+          [ "$tag" = "v$crate" ] || { echo "::error::tag $tag does not match the crate version $crate"; exit 1; }
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Name and checksum the library
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir dist
+          out="dist/rtci_ffi.${{ matrix.target }}.${{ matrix.ext }}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.file }}" "$out"
+          if command -v sha256sum >/dev/null; then sum=$(sha256sum "$out"); else sum=$(shasum -a 256 "$out"); fi
+          echo "${sum%% *}" > "$out.sha256"
+          cat "$out.sha256"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lib-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    # runners-first: publishes the GitHub release for a public library repo (user's decision, 2026-11-29)
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: lib-*
+          path: dist
+          merge-multiple: true
+      - name: Bindings and the combined checksum list
+        run: |
+          set -euo pipefail
+          cp bindings/rtci_ffi.ts bindings/rust_type.ts dist/
+          (cd dist && sha256sum rtci_ffi.* rust_type.ts | grep -v '\.sha256$' > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "rtci-ffi $TAG" --notes "Prebuilt rtci-ffi libraries for Linux x64/arm64, macOS arm64/x64 and Windows x64, each with a SHA-256, plus the generated TypeScript bindings. See CHANGELOG.md."
+          fi
