@@ -1,0 +1,5 @@
+target/
+bindings/*.so
+bindings/*.dylib
+bindings/*.dll
+bindings/*.sha256

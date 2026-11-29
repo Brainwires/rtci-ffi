@@ -1,9 +1,16 @@
 # rtci-ffi
 
-[`rtci-host`](../rtci-host) as a dynamic library for JavaScript runtimes that
-load WebRTC through plain FFI (`Deno.dlopen`), built with
-[dodo-bindgen](https://crates.io/crates/dodo-bindgen) 2.0. A JavaScript shim
-(`rtci_webrtc.js`, a later step) builds the W3C API's transport over it.
+[`rtci-host`](https://github.com/Brainwires/rtci-host) (the host I/O around the
+[`rtci`](https://github.com/Brainwires/rtci) WebRTC engine) as a dynamic library
+for JavaScript runtimes that load WebRTC through plain FFI (`Deno.dlopen`), built
+with [dodo-bindgen](https://crates.io/crates/dodo-bindgen) 2.0.
+
+This crate is the native half. The JavaScript half, the shim that installs
+`RTCPeerConnection` and the rest of the W3C API over this library and answers
+its permission gate from `Deno.permissions`, lives with the runtime that uses it
+(for Dodo, in the Dodo repository). Each release attaches the prebuilt library
+for every supported target with a SHA-256 checksum, which the shim verifies
+before loading it, and the generated TypeScript bindings.
 
 ## Surface
 
@@ -144,7 +151,7 @@ gate is cooperative, not a sandbox.
 
 ## Building the bindings
 
-The library needs `panic = "unwind"` (the workspace sets it). With
+The library needs `panic = "unwind"` (this crate's profiles set it). With
 `dodo-bindgen-cli` 2.0.0 installed, from this directory:
 
 ```sh

@@ -1,27 +1,39 @@
 [package]
 name = "rtci-ffi"
 version = "0.1.0"
-authors.workspace = true
-edition.workspace = true
-license.workspace = true
-repository.workspace = true
+authors = ["Brainwires"]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Brainwires/rtci-ffi"
 description = "rtci-host as a dynamic library for JavaScript runtimes that load WebRTC through FFI (dodo-bindgen)"
-publish = false
+keywords = ["webrtc", "ffi", "deno", "rtc"]
+categories = ["network-programming", "multimedia", "api-bindings"]
+readme = "README.md"
+include = ["src/**/*", "bindings/*.ts", "README.md", "CHANGELOG.md", "LICENSE-*"]
 
 [lib]
 # `cdylib` is the shipped library; `rlib` lets the unit tests link it.
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-bytes.workspace = true
+bytes = "1.12.1"
 # Pinned: the generated TypeScript and the C symbols follow this exact
 # version's conventions.
 dodo-bindgen = "=2.0.0"
-log.workspace = true
-rtci.workspace = true
-rtci-host = { version = "0.2.0", path = "../rtci-host" }
-rustls.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-tokio.workspace = true
-webpki-roots.workspace = true
+log = "0.4.33"
+rtci = { version = "0.4", default-features = false, features = ["crypto-aws-lc-rs"] }
+rtci-host = "0.2"
+rustls = { version = "0.23.46", default-features = false, features = ["logging", "std", "tls12", "aws_lc_rs"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.140"
+tokio = { version = "1.53.3", features = ["rt", "net", "time", "sync", "io-util", "macros"] }
+webpki-roots = "1.0.2"
+
+# The library catches panics at its C boundary (`ffi_guard!`) and turns them
+# into an error code; with `panic = "abort"` a panic would end the host
+# process instead. The crate refuses to build under abort.
+[profile.dev]
+panic = "unwind"
+
+[profile.release]
+panic = "unwind"
