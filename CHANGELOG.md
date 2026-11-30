@@ -6,6 +6,13 @@ All notable changes to `rtci-ffi` are documented here. The format is based on
 
 ## [Unreleased]
 
+### 0.1.1
+
+Security: built against `rtci` 0.4.1, which fixes a forged DTLS 1.2
+ChangeCipherSpec ending an established association without keys (0.4.0 and
+earlier; DTLS 1.3 unaffected). The prebuilt release libraries of 0.1.0 carry
+0.4.0; use these instead. No API change.
+
 ### 0.1.0
 
 First release as its own crate and repository (it grew inside
