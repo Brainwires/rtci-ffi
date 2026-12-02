@@ -6,6 +6,16 @@ All notable changes to `rtci-ffi` are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-02
+
+Built on `rtci` 0.6.1 (`rtci-host` stays 0.4), which fixes: host candidates
+added with `add_local_candidate` get unique priorities, IPv6 first; an ICE
+restart no longer offers candidates of an address the host has lost; the
+answerer keeps its old socket through an SRTP re-key; a timer no longer
+rebuilds the local SDP, which halves the CPU each timer costs; and the ICE
+candidate pool pre-gathers when `iceCandidatePoolSize` is above 0. No call or
+event of the ABI changed; `buildId()` is now `rtci-ffi/0.3.1`.
+
 ## [0.3.0] - 2026-12-01
 
 Security: built on `rtci-host` 0.4 / `rtci` 0.6, which carries security fixes
