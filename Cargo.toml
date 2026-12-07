@@ -1,6 +1,6 @@
 [package]
 name = "rtci-ffi"
-version = "0.3.1"
+version = "0.3.2"
 authors = ["Brainwires"]
 edition = "2024"
 license = "MIT OR Apache-2.0"
