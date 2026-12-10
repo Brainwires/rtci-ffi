@@ -6,6 +6,15 @@ All notable changes to `rtci-ffi` are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
+Built on `rtci-host` 0.6 / `rtci` 0.8.0 (`aws-lc-rs` crypto backend). Picks up
+`rtci` 0.8.0's additive capabilities (SDP-less `DirectApi`, GCC Trendline
+estimator, L4S Prague ECN controller, Chrome RTP header extensions, hardened
+TURN/WHIP support) with zero breaking changes and zero performance regressions
+vs `rtci` 0.7.0 (20/20 A/B benchmark PASS, `capacity-compare` `RULE HOLDS`).
+No call or event of the ABI changed; `buildId()` is now `rtci-ffi/0.5.0`.
+
 ## [0.4.0] - 2026-12-10
 
 Built on `rtci-host` 0.5 / `rtci` 0.7.0 (`aws-lc-rs` crypto backend). Picks up
